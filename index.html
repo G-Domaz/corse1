@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تسجيل الدخول</title>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #f4f6f8;
+      padding: 20px 15px;
+      text-align: center;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    h2 {
+      margin-bottom: 25px;
+      font-size: 28px;
+    }
+    input, button {
+      font-size: 18px;
+      padding: 12px 15px;
+      margin: 10px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      width: 100%;
+      max-width: 350px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    button:hover:enabled {
+      background-color: #219150;
+    }
+    button:disabled {
+      background-color: #999;
+      cursor: not-allowed;
+    }
+    #messageDiv {
+      margin-top: 20px;
+      font-size: 20px;
+      color: #333;
+      max-width: 350px;
+      word-wrap: break-word;
+    }
+    #messageDiv.success {
+      color: green;
+    }
+    #messageDiv.error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <h2>صفحة تسجيل الدخول</h2>
+  <input type="text" id="username" placeholder="اسم المستخدم" autocomplete="username" />
+  <input type="password" id="password" placeholder="كلمة السر" autocomplete="current-password" />
+  <button onclick="login()">تسجيل الدخول</button>
+
+  <div id="messageDiv"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxf3tsGttuhBFduhLYdFzQoOAeb5ANsj0IDt_QzOoAbIvSyAGtM5urGwEmO98-FglowjQ/exec";
+    let attempts = 0;
+
+    function login() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const messageDiv = document.getElementById("messageDiv");
+      const loginBtn = document.querySelector("button");
+
+      if (!username || !password) {
+        messageDiv.className = "error";
+        messageDiv.textContent = "الرجاء إدخال اسم المستخدم وكلمة السر";
+        return;
+      }
+
+      fetch(`${API_URL}?action=login&username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`)
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            localStorage.setItem("studentName", data.user['مستخدم']);
+            messageDiv.className = "success";
+            messageDiv.innerHTML = `
+              مرحباً <b>${data.user['مستخدم']}</b><br>
+              ملاحظات: ${data.user['ملاحظات']}<br><br>
+              <button onclick="startExam()">بدء الامتحان</button>
+            `;
+            loginBtn.disabled = true; // لمنع إعادة تسجيل الدخول بعد النجاح
+          } else {
+            attempts++;
+            if (attempts >= 2) {
+              messageDiv.className = "error";
+              messageDiv.textContent = "خطأ في بيانات الدخول. تم إلغاء الامتحان.";
+              loginBtn.disabled = true;
+            } else {
+              messageDiv.className = "error";
+              messageDiv.textContent = "بيانات الدخول غير صحيحة. حاول مرة أخرى.";
+            }
+          }
+        })
+        .catch(err => {
+          messageDiv.className = "error";
+          messageDiv.textContent = "حدث خطأ في الاتصال بالخادم.";
+          console.error(err);
+        });
+    }
+
+    function startExam() {
+      window.location.href = "exam.html"; // عدل حسب ملف الامتحان
+    }
+  </script>
+</body>
+</html>
